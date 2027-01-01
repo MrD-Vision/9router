@@ -109,7 +109,6 @@ async function buildMultipartBody(body) {
     form.append(key, String(value));
   }
 
-  // Collect reference images from the edit route.
   const inputImages = Array.isArray(body.inputImages)
     ? body.inputImages
     : body.image
@@ -117,16 +116,12 @@ async function buildMultipartBody(body) {
       : [];
 
   if (inputImages.length > 4) {
-    throw new Error(
-      "Cloudflare FLUX.2 supports up to 4 reference images"
-    );
+    throw new Error("Cloudflare FLUX.2 supports up to 4 reference images");
   }
 
   for (let i = 0; i < inputImages.length; i++) {
     const item = inputImages[i];
-    const source = typeof item === "string"
-      ? item
-      : item?.data;
+    const source = typeof item === "string" ? item : item?.data;
 
     const imageData = await resolveImageInput(source);
 
