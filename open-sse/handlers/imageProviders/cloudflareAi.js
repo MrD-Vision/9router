@@ -103,15 +103,13 @@ async function buildMultipartBody(body) {
 
   form.append("prompt", body.prompt);
 
-  // Preserve the existing width/height handling for FLUX.2 models.
   const dimensions = getDimensions(body);
 
   for (const [key, value] of Object.entries(dimensions)) {
     form.append(key, String(value));
   }
 
-  // Accept images prepared by the /v1/images/edits route.
-  // Also retain support for the existing single-image body.image field.
+  // Collect reference images from the edit route.
   const inputImages = Array.isArray(body.inputImages)
     ? body.inputImages
     : body.image
@@ -119,12 +117,13 @@ async function buildMultipartBody(body) {
       : [];
 
   if (inputImages.length > 4) {
-    throw new Error("Cloudflare FLUX.2 supports up to 4 reference images");
+    throw new Error(
+      "Cloudflare FLUX.2 supports up to 4 reference images"
+    );
   }
 
   for (let i = 0; i < inputImages.length; i++) {
     const item = inputImages[i];
-
     const source = typeof item === "string"
       ? item
       : item?.data;
@@ -135,17 +134,11 @@ async function buildMultipartBody(body) {
       throw new Error(`Invalid input image at index ${i}`);
     }
 
-    // Prefer the MIME type supplied by the upload route.
-    // Otherwise, read it from the Data URL.
     const dataUrlMime = typeof source === "string"
       ? /^data:(image\/[^;]+);base64,/i.exec(source)?.[1]
       : null;
 
-    const mimeType = (
-      typeof item === "object" && item?.mimeType
-        ? item.mimeType
-        : dataUrlMime || "image/png"
-    );
+    const mimeType = item?.mimeType || dataUrlMime || "image/png";
 
     if (!mimeType.startsWith("image/")) {
       throw new Error(`Invalid image MIME type at index ${i}`);
@@ -161,17 +154,10 @@ async function buildMultipartBody(body) {
       type: mimeType,
     });
 
-    const rawFilename = (
-      typeof item === "object" && item?.filename
-        ? item.filename
-        : `reference-${i + 1}.png`
-    );
+    const filename = String(
+      item?.filename || `reference-${i + 1}.png`
+    ).replace(/[\\/\r\n"]/g, "_");
 
-    // Prevent path separators and control characters in uploaded filenames.
-    const filename = String(rawFilename)
-      .replace(/[\\/\r\n"]/g, "_");
-
-    // Cloudflare requires input_image_0, input_image_1, etc.
     form.append(`input_image_${i}`, blob, filename);
   }
 
@@ -181,6 +167,7 @@ async function buildMultipartBody(body) {
 
   return form;
 }
+
 function imageItemFromString(value) {
   if (typeof value !== "string" || !value) return null;
   if (/^data:image\/[^;]+;base64,/i.test(value)) {
