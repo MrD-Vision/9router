@@ -47,9 +47,7 @@ function isUnsentError(error) {
 // Always fetch through the package's own undici instance so fetch and the
 // Agents below come from the same copy — dispatcher options are only guaranteed
 // to match within one undici version.
-// Always fetch through the package's own undici instance so fetch and the
-// Agents below come from the same copy — dispatcher options are only guaranteed
-// to match within one undici version.
+
 let undiciModulePromise = null;
 
 async function getUndiciModule() {
